@@ -1,0 +1,22 @@
+[
+	{
+		"feature": "inspector",
+		"caption": "Inspect YAML frontmatter property links and Base filter targets in the side-panel inspector.",
+		"note": "Projects/API Gateway.md"
+	},
+	{
+		"feature": "base-bridge",
+		"caption": "Generate a collapsible Graph View link bridge for a .base file with deterministic markers.",
+		"note": "Projects/Projects Bridge.md"
+	},
+	{
+		"feature": "audit-report",
+		"caption": "Audit broken property links, unbridged notes, and orphaned bridges across the vault (Pro).",
+		"note": "Projects/API Gateway.md"
+	},
+	{
+		"feature": "settings",
+		"caption": "Configure bridge style, property allowlists/blocklists, and try interactive What Pro adds demos.",
+		"note": "Projects/API Gateway.md"
+	}
+]
