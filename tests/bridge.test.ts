@@ -119,4 +119,30 @@ describe('managed bridge block generation, idempotency, CRLF, and safe rollback'
 		expect(block).toContain('(0 links)');
 		expect(block).toContain('_No property or Base links found._');
 	});
+
+	it('ignores bridge markers inside fenced code blocks and normalizes Windows paths', () => {
+		const doc = [
+			'# Bridge Docs',
+			'',
+			'```markdown',
+			'<!-- bases-graph-bridge:start kind="frontmatter" -->',
+			'> [!note]- Example',
+			'<!-- bases-graph-bridge:end -->',
+			'```',
+			'',
+			'Real note body.',
+		].join('\n');
+
+		expect(findBridgeMarker(doc)).toBeNull();
+		const res = upsertBridgeBlock(doc, [{ target: './Folder\\Subnote.md', property: 'ref' }], {
+			kind: 'frontmatter',
+			style: 'callout',
+			calloutTitle: 'Links\nOverview',
+			includePropertyLabels: true,
+		});
+		expect(res.action).toBe('inserted');
+		expect(res.content).toContain('> [!note]- Links Overview (1 link)');
+		expect(res.content).toContain('> - [[Folder/Subnote]] (ref)');
+		expect(res.content).toContain('> [!note]- Example');
+	});
 });

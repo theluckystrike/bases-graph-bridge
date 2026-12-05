@@ -133,4 +133,15 @@ describe('frontmatter link extraction', () => {
 		});
 		expect(filtered.map((l) => l.target)).toEqual(['Auth Service', 'Billing']);
 	});
+
+	it('normalizes Windows backslashes and strips optional Markdown link titles', () => {
+		const md = [
+			'---',
+			'doc: "[API Spec](Specs\\\\API%20Spec.md \\"v2 spec\\")"',
+			'---',
+		].join('\n');
+		const links = extractFrontmatterLinks(md);
+		expect(links).toHaveLength(1);
+		expect(links[0]?.target).toBe('Specs/API Spec');
+	});
 });

@@ -1,6 +1,6 @@
 {
   "name": "bases-graph-bridge",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "description": "Inspect frontmatter and Bases property links and sync clean link bridges so Graph View renders those edges.",
   "main": "main.js",

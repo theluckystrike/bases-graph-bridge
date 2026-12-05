@@ -1,0 +1,13 @@
+{
+	"id": "bases-graph-bridge",
+	"name": "Bases Graph Bridge",
+	"version": "1.1.0",
+	"changes": [
+		"Ignored managed bridge markers inside fenced code blocks so documentation notes stay untouched.",
+		"Normalized Windows backslashes and stripped optional Markdown link titles when extracting frontmatter links.",
+		"Updated Pro tier test assertions to match the $29 lifetime and $9 monthly tiers."
+	],
+	"tip": "Run Open Bases Graph Bridge inspector from the command palette to inspect property links and sync clean graph bridges.",
+	"thanks": "Hi, I am Michael, a solo developer in Poland. Bases Graph Bridge is part of the NoteMods collection of focused local-first tools. Thank you for trying it in your vault.",
+	"related": []
+}

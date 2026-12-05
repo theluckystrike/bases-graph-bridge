@@ -88,7 +88,7 @@ export function normalizeLinkTarget(rawTarget: string): {
 		}
 	}
 
-	working = working.replace(/^\.\//, '').replace(/^\/+/, '');
+	working = working.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
 	if (working.toLowerCase().endsWith('.md')) {
 		working = working.slice(0, -3);
 	}
@@ -122,12 +122,13 @@ export function extractLinksFromValue(property: string, value: string): Property
 		});
 	}
 
-	// 2. Internal Markdown links: [Label](Note.md) or [Label](Folder/Note.md#Heading)
-	const mdRegex = /\[([^\]]*)\]\(([^)\s]+(?:\s+[^)"]*)?)\)/g;
+	// 2. Internal Markdown links: [Label](Note.md) or [Label](Folder/Note.md#Heading "Optional title")
+	const mdRegex = /\[([^\]]*)\]\(([^)\s]+(?:\s+[^)]*)?)\)/g;
 	while ((match = mdRegex.exec(value)) !== null) {
 		if (match.index > 0 && value[match.index - 1] === '!') continue;
 		const label = (match[1] ?? '').trim();
-		const dest = (match[2] ?? '').trim();
+		const rawDest = (match[2] ?? '').trim();
+		const dest = rawDest.replace(/\s+(?:"[^"]*"|'[^']*')\s*$/, '').trim();
 		if (/^(?:https?:|mailto:|obsidian:|file:|tel:|#)/i.test(dest)) continue;
 		const { target, subpath } = normalizeLinkTarget(dest);
 		if (!target) continue;

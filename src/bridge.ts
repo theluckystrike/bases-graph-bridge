@@ -26,32 +26,75 @@ export function buildStartMarker(kind: 'base' | 'frontmatter', source?: string):
 	return `${MARKER_START_PREFIX} kind="${kind}" -->`;
 }
 
-/** Finds an existing managed bridge block in a Markdown note, if present. */
+/** Computes index ranges of fenced code blocks (``` or ~~~) so bridge markers inside docs are ignored. */
+function getFencedCodeRanges(content: string): Array<[number, number]> {
+	const ranges: Array<[number, number]> = [];
+	const fenceLineRegex = /^[ \t]*(`{3,}|~{3,})/gm;
+	let openFenceChar = '';
+	let openFenceLen = 0;
+	let openStart = -1;
+	let match: RegExpExecArray | null;
+
+	while ((match = fenceLineRegex.exec(content)) !== null) {
+		const token = match[1] ?? '';
+		const ch = token[0] ?? '';
+		if (openStart === -1) {
+			openFenceChar = ch;
+			openFenceLen = token.length;
+			openStart = match.index;
+		} else if (ch === openFenceChar && token.length >= openFenceLen) {
+			const lineEnd = content.indexOf('\n', match.index);
+			const closeEnd = lineEnd === -1 ? content.length : lineEnd + 1;
+			ranges.push([openStart, closeEnd]);
+			openStart = -1;
+			openFenceChar = '';
+			openFenceLen = 0;
+		}
+	}
+	if (openStart !== -1) {
+		ranges.push([openStart, content.length]);
+	}
+	return ranges;
+}
+
+/** Finds an existing managed bridge block in a Markdown note, if present (ignoring fenced code blocks). */
 export function findBridgeMarker(content: string): BridgeMarkerInfo | null {
+	const fencedRanges = getFencedCodeRanges(content);
+	const isInsideFence = (idx: number): boolean =>
+		fencedRanges.some(([start, end]) => idx >= start && idx < end);
+
 	const startRegex =
 		/<!-- bases-graph-bridge:start\s+kind="(base|frontmatter)"(?:\s+source="([^"]*)")?\s*-->/g;
-	const startMatch = startRegex.exec(content);
-	if (!startMatch) return null;
+	let startMatch: RegExpExecArray | null;
+	while ((startMatch = startRegex.exec(content)) !== null) {
+		const startIndex = startMatch.index;
+		if (isInsideFence(startIndex)) continue;
+		const endIdx = content.indexOf(MARKER_END, startIndex + startMatch[0].length);
+		if (endIdx === -1) return null;
 
-	const startIndex = startMatch.index;
-	const endIdx = content.indexOf(MARKER_END, startIndex + startMatch[0].length);
-	if (endIdx === -1) return null;
-
-	const endIndex = endIdx + MARKER_END.length;
-	return {
-		kind: startMatch[1] === 'base' ? 'base' : 'frontmatter',
-		source: startMatch[2] ? unescapeAttr(startMatch[2]) : undefined,
-		startIndex,
-		endIndex,
-		rawBlock: content.slice(startIndex, endIndex),
-	};
+		const endIndex = endIdx + MARKER_END.length;
+		return {
+			kind: startMatch[1] === 'base' ? 'base' : 'frontmatter',
+			source: startMatch[2] ? unescapeAttr(startMatch[2]) : undefined,
+			startIndex,
+			endIndex,
+			rawBlock: content.slice(startIndex, endIndex),
+		};
+	}
+	return null;
 }
 
 /** Deduplicates and deterministically sorts bridge link entries. */
 export function normalizeBridgeEntries(entries: readonly BridgeLinkEntry[]): BridgeLinkEntry[] {
 	const byTarget = new Map<string, BridgeLinkEntry>();
 	for (const entry of entries) {
-		const cleanTarget = entry.target.replace(/\.md$/i, '').trim();
+		const cleanTarget = entry.target
+			.trim()
+			.replace(/\\/g, '/')
+			.replace(/^\.\//, '')
+			.replace(/^\/+/, '')
+			.replace(/\.md$/i, '')
+			.trim();
 		if (!cleanTarget) continue;
 		const key = cleanTarget.toLowerCase();
 		const existing = byTarget.get(key);
@@ -72,7 +115,8 @@ export function renderBridgeBlock(
 ): string {
 	const normalized = normalizeBridgeEntries(entries);
 	const startMarker = buildStartMarker(options.kind, options.source);
-	const title = options.calloutTitle?.trim() || 'Bases Graph Bridge';
+	const title =
+		options.calloutTitle?.replace(/[\r\n]+/g, ' ').trim() || 'Bases Graph Bridge';
 	const countLabel = normalized.length === 1 ? '1 link' : `${normalized.length} links`;
 	const lines: string[] = [startMarker];
 

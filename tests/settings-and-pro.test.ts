@@ -27,8 +27,8 @@ describe('settings normalization and Pro facade', () => {
 		expect(proUpgradeUrl('inspector')).toBe(
 			'https://notemods.com/pro/go?p=bases-graph-bridge&s=inspector',
 		);
-		expect(SPONSORS.minMonthlyUsd).toBe(5);
-		expect(SPONSORS.oneTimeUsd).toBe(15);
+		expect(SPONSORS.minMonthlyUsd).toBe(9);
+		expect(SPONSORS.oneTimeUsd).toBe(29);
 		expect(SPONSORS.oneTimeMonths).toBe(0);
 		expect(PRO_UI.proSummary.length).toBeGreaterThan(20);
 	});
