@@ -16,7 +16,8 @@ export const SPONSORS: SponsorsConfig = {
 export const PRO_UI = {
 	proSummary:
 		'Pro adds vault-wide automatic Base and property-link graph sync, custom property allowlists and blocklists, orphan and broken-property-link audits, and one-click rollback.',
-	priceText: 'Sponsor $9 a month, or $29 once. When you have paid $29 in total, Pro stays on.',
+	priceText:
+		'Sponsor $29 once for lifetime Pro or $9/mo (cancel anytime) across 278+ NoteMods plugins. When you have paid $29 in total, Pro stays on.',
 };
 
 /** Returns the attributed NoteMods Pro landing link for the given UI surface. */

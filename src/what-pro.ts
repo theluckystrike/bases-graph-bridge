@@ -123,11 +123,14 @@ export function renderProValueCard(container: HTMLElement, options: ProValueCard
 	}
 
 	if (!options.isProActive) {
-		card.createEl('p', { cls: 'bgb-pro-price', text: PRO_UI.priceText });
+		card.createEl('p', {
+			cls: 'bgb-pro-price',
+			text: `${PRO_UI.priceText}`,
+		});
 		const actions = card.createDiv({ cls: 'bgb-pro-actions' });
 		const cta = actions.createEl('a', {
 			cls: 'bgb-pro-cta',
-			text: 'Upgrade to pro',
+			text: 'Unlock Pro across 278+ NoteMods',
 			href: proUpgradeUrl(options.surface),
 		});
 		cta.setAttr('target', '_blank');

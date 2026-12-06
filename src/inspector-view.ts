@@ -74,6 +74,9 @@ export class PropertyLinkInspectorView extends ItemView {
 		this.unbindPro?.();
 		this.unbindPro = null;
 		this.lastRenderedPath = null;
+		this.contentEl.removeClass('bgb-inspector');
+		this.contentEl.removeAttribute('role');
+		this.contentEl.removeAttribute('aria-label');
 		this.contentEl.empty();
 		return Promise.resolve();
 	}
@@ -93,6 +96,8 @@ export class PropertyLinkInspectorView extends ItemView {
 		const container = this.contentEl;
 		container.empty();
 		container.addClass('bgb-inspector');
+		container.setAttr('role', 'region');
+		container.setAttr('aria-label', 'Bases graph bridge property link inspector');
 
 		const header = container.createDiv({ cls: 'bgb-inspector-header' });
 		header.createEl('h4', { text: 'Bases graph bridge' });
@@ -103,6 +108,7 @@ export class PropertyLinkInspectorView extends ItemView {
 			container.createEl('p', {
 				cls: 'bgb-empty-state',
 				text: 'Open a Markdown note or a .base file to inspect its property links and Graph View bridge status.',
+				attr: { role: 'status', 'aria-live': 'polite' },
 			});
 			this.renderFooterActions(container, null);
 			return;
@@ -112,7 +118,19 @@ export class PropertyLinkInspectorView extends ItemView {
 		fileRow.createSpan({ cls: 'bgb-file-badge', text: activeFile.extension.toUpperCase() });
 		fileRow.createSpan({ cls: 'bgb-file-name', text: activeFile.path });
 
-		const content = await this.app.vault.cachedRead(activeFile);
+		let content: string;
+		try {
+			content = await this.app.vault.cachedRead(activeFile);
+		} catch {
+			if (token !== this.renderCounter) return;
+			container.createEl('p', {
+				cls: 'bgb-empty-state',
+				text: 'Unable to read the active file right now. It may have been moved or deleted.',
+				attr: { role: 'status', 'aria-live': 'polite' },
+			});
+			this.renderFooterActions(container, null);
+			return;
+		}
 		if (token !== this.renderCounter) return;
 
 		if (activeFile.extension.toLowerCase() === 'base') {
@@ -134,7 +152,10 @@ export class PropertyLinkInspectorView extends ItemView {
 		const marker = findBridgeMarker(content);
 
 		if (marker?.kind === 'base') {
-			const statusEl = container.createDiv({ cls: 'bgb-status-row' });
+			const statusEl = container.createDiv({
+				cls: 'bgb-status-row',
+				attr: { role: 'status', 'aria-live': 'polite' },
+			});
 			statusEl.createSpan({
 				cls: 'bgb-status-pill is-synced',
 				text: 'Managed base bridge note',
@@ -142,14 +163,7 @@ export class PropertyLinkInspectorView extends ItemView {
 			const section = container.createDiv({ cls: 'bgb-section' });
 			section.createEl('h5', { text: 'Source base file' });
 			if (marker.source) {
-				const a = section.createEl('a', {
-					cls: 'bgb-link-target',
-					text: marker.source,
-				});
-				a.addEventListener('click', (evt) => {
-					evt.preventDefault();
-					void this.app.workspace.openLinkText(marker.source!, file.path);
-				});
+				this.createAccessibleLink(section, marker.source, marker.source, file.path);
 			} else {
 				section.createEl('p', {
 					cls: 'bgb-empty-state',
@@ -162,6 +176,7 @@ export class PropertyLinkInspectorView extends ItemView {
 				type: 'button',
 				cls: 'mod-cta',
 				text: 'Refresh from source base',
+				attr: { 'aria-label': 'Refresh managed bridge note from source base file' },
 			});
 			refreshBaseBtn.addEventListener('click', () => {
 				void this.plugin.bridgeActiveNote();
@@ -173,7 +188,10 @@ export class PropertyLinkInspectorView extends ItemView {
 		const filterCfg = this.getActiveFilterConfig();
 		const links = filterPropertyLinks(rawLinks, filterCfg);
 
-		const statusEl = container.createDiv({ cls: 'bgb-status-row' });
+		const statusEl = container.createDiv({
+			cls: 'bgb-status-row',
+			attr: { role: 'status', 'aria-live': 'polite' },
+		});
 		statusEl.createSpan({
 			cls: marker ? 'bgb-status-pill is-synced' : 'bgb-status-pill',
 			text: marker ? 'Managed bridge present' : 'No bridge block yet',
@@ -235,11 +253,7 @@ export class PropertyLinkInspectorView extends ItemView {
 				const li = list.createEl('li', { cls: 'bgb-link-item' });
 				li.createSpan({ cls: 'bgb-prop-tag', text: t.kind });
 				if (t.kind === 'link') {
-					const a = li.createEl('a', { cls: 'bgb-link-target', text: t.value });
-					a.addEventListener('click', (evt) => {
-						evt.preventDefault();
-						void this.app.workspace.openLinkText(t.value, file.path);
-					});
+					this.createAccessibleLink(li, t.value, t.value, file.path);
 				} else {
 					li.createSpan({ cls: 'bgb-filter-val', text: t.value });
 				}
@@ -257,11 +271,7 @@ export class PropertyLinkInspectorView extends ItemView {
 			const list = matchedSection.createEl('ul', { cls: 'bgb-link-list' });
 			for (const target of allTargets) {
 				const li = list.createEl('li', { cls: 'bgb-link-item' });
-				const a = li.createEl('a', { cls: 'bgb-link-target', text: target });
-				a.addEventListener('click', (evt) => {
-					evt.preventDefault();
-					void this.app.workspace.openLinkText(target, file.path);
-				});
+				this.createAccessibleLink(li, target, target, file.path);
 			}
 		}
 
@@ -285,16 +295,37 @@ export class PropertyLinkInspectorView extends ItemView {
 		for (const link of links) {
 			const li = list.createEl('li', { cls: 'bgb-link-item' });
 			li.createSpan({ cls: 'bgb-prop-tag', text: link.property });
-			const a = li.createEl('a', {
-				cls: 'bgb-link-target',
-				text: link.alias ? `${link.target} (${link.alias})` : link.target,
-			});
-			a.addEventListener('click', (evt) => {
-				evt.preventDefault();
-				const dest = link.subpath ? `${link.target}${link.subpath}` : link.target;
-				void this.app.workspace.openLinkText(dest, sourcePath);
-			});
+			const label = link.alias ? `${link.target} (${link.alias})` : link.target;
+			const dest = link.subpath ? `${link.target}${link.subpath}` : link.target;
+			this.createAccessibleLink(li, label, dest, sourcePath);
 		}
+	}
+
+	private createAccessibleLink(
+		parent: HTMLElement,
+		label: string,
+		destination: string,
+		sourcePath: string,
+	): HTMLAnchorElement {
+		const a = parent.createEl('a', {
+			cls: 'bgb-link-target',
+			text: label,
+			href: '#',
+			attr: {
+				'aria-label': `Open ${label}`,
+			},
+		});
+		const openTarget = (evt: Event): void => {
+			evt.preventDefault();
+			void this.app.workspace.openLinkText(destination, sourcePath);
+		};
+		a.addEventListener('click', openTarget);
+		a.addEventListener('keydown', (evt: KeyboardEvent) => {
+			if (evt.key === 'Enter' || evt.key === ' ') {
+				openTarget(evt);
+			}
+		});
+		return a;
 	}
 
 	private renderFooterActions(container: HTMLElement, _activeFile: TFile | null): void {

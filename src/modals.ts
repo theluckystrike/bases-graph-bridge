@@ -52,7 +52,10 @@ export class AuditReportModal extends Modal {
 
 		contentEl.createEl('h2', { text: 'Property and base link audit' });
 
-		const stats = contentEl.createDiv({ cls: 'bgb-audit-stats' });
+		const stats = contentEl.createDiv({
+			cls: 'bgb-audit-stats',
+			attr: { role: 'status', 'aria-live': 'polite', 'aria-label': 'Audit summary counts' },
+		});
 		stats.createSpan({
 			cls: 'bgb-stat-chip',
 			text: `Notes: ${this.report.totalNotesScanned}`,
@@ -173,6 +176,8 @@ export class CleanupConfirmModal extends Modal {
 	onOpen(): void {
 		const { contentEl, modalEl } = this;
 		modalEl.addClass('bgb-cleanup-modal');
+		modalEl.setAttr('role', 'alertdialog');
+		modalEl.setAttr('aria-label', 'Safe cleanup of managed bridges');
 		contentEl.empty();
 		contentEl.createEl('h2', { text: 'Safe cleanup of managed bridges' });
 		contentEl.createEl('p', { text: this.summaryText });
